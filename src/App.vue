@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref,computed } from 'vue'
 
 // 文章数据（目前是硬编码，后续章节会改成 fetch 加载）
 const articles = ref([
@@ -28,19 +28,49 @@ const articles = ref([
     cover: '/images/3.png'
   }
 ])
+
+// 所有分类（去重）
+const categories = computed(() => {
+  const cats = articles.value.map(a => a.category)
+  return ['全部', ...new Set(cats)]  // 前面加上「全部」
+})
+
+// 当前选中的分类
+const activeCategory = ref('全部')
+
+// 根据分类过滤文章
+const filteredArticles = computed(() => {
+  if (activeCategory.value === '全部') {
+    return articles.value
+  }
+  return articles.value.filter(a => a.category === activeCategory.value)
+})
 </script>
 
 <template>
   <div class="home">
     <h2 class="section-title">最新文章</h2>
+ <!-- 分类筛选按钮 -->
+    <div class="category-bar">
+      <button
+       v-for="cat in categories"
+       :key="cat"
+       :class="{ active: activeCategory === cat }"
+       @click="activeCategory = cat"
+     >
+        {{ cat }}
+      </button>
+    </div>
 
+    <!-- 筛选结果数量 -->
+    <p class="result-info">共 {{ filteredArticles.length }} 篇</p>
     <!-- 加载中 -->
-    <p v-if="!articles.length" class="empty-tip">还没有文章，敬请期待。</p>
+    <p v-if="!filteredArticles .length" class="empty-tip">还没有文章，敬请期待。</p>
 
     <!-- 文章卡片列表 -->
     <div v-else class="article-grid">
       <div
-        v-for="article in articles"
+        v-for="article in filteredArticles "
         :key="article.id"
         class="article-card"
       >
@@ -132,5 +162,37 @@ const articles = ref([
   color: #999;
   padding: 60px 0;
   font-size: 16px;
+}
+.category-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.category-bar button {
+  padding: 6px 16px;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.category-bar button.active {
+  background: #42b883;
+  color: #fff;
+  border-color: #42b883;
+}
+
+.category-bar button:hover {
+  border-color: #42b883;
+}
+
+.result-info {
+  color: #999;
+  font-size: 14px;
+  margin-bottom: 16px;
 }
 </style>
