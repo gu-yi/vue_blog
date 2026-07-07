@@ -1,47 +1,38 @@
 <!-- 文件路径：src/views/HomeView.vue -->
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed,onMounted } from "vue";
 import BlogCard from "../components/BlogCard.vue";
 import CategoryFilter from "../components/CategoryFilter.vue";
 
-// 文章数据
-const articles = ref([
-  {
-    id: 1,
-    title: "Vue3 入门完全指南",
-    summary: "从零开始学习 Vue3 组合式 API",
-    date: "2024-05-10",
-    category: "Vue",
-  },
-  {
-    id: 2,
-    title: "JS 异步编程详解",
-    summary: "搞懂 Promise 和 async/await",
-    date: "2024-05-08",
-    category: "JavaScript",
-  },
-  {
-    id: 3,
-    title: "CSS Grid 布局实战",
-    summary: "用 Grid 实现响应式布局",
-    date: "2024-05-05",
-    category: "CSS",
-  },
-  {
-    id: 4,
-    title: "Vue3 响应式原理",
-    summary: "深入理解 ref 和 reactive",
-    date: "2024-05-03",
-    category: "Vue",
-  },
-  {
-    id: 5,
-    title: "Flexbox 完全指南",
-    summary: "一文学会弹性布局",
-    date: "2024-05-01",
-    category: "CSS",
-  },
-]);
+const articles = ref([])        // 初始空数组
+const isLoading = ref(true)     // 加载状态
+const error = ref(null)         // 错误信息
+
+// 异步加载文章数据
+async function fetchPosts() {
+  isLoading.value = true
+  error.value = null
+  try {
+    const response = await fetch('/posts.json')
+    // 检查响应是否成功（404 或 500 时抛出错误）
+    if (!response.ok) {
+      throw new Error(`加载失败：HTTP ${response.status}`)
+    }
+    const data = await response.json()
+    articles.value = data
+  } catch (err) {
+    error.value = err.message
+    console.error('文章数据加载失败：', err)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+
+// 组件挂载后立即加载数据
+onMounted(() => {
+  fetchPosts()
+})
 
 // 提取所有分类（去重）
 const categories = computed(() => {
@@ -67,6 +58,19 @@ function handleCategoryChange(cat) {
 <template>
   <div class="home">
     <h2 class="section-title">最新文章</h2>
+     <!-- 加载中状态 -->
+    <p v-if="isLoading" class="status-msg">加载中，请稍候...</p>
+
+    <!-- 错误状态 -->
+    <p v-else-if="error" class="status-msg error">
+      加载失败：{{ error }}
+      <button @click="fetchPosts">重试</button>
+    </p>
+
+    <!-- 空数据状态 -->
+    <p v-else-if="articles.length === 0" class="status-msg">
+      还没有文章，敬请期待。
+    </p>
 
     <!-- 分类筛选组件 -->
     <CategoryFilter
