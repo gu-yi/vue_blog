@@ -5,7 +5,7 @@
 
 <template>
   <header class="navbar">
-    <a href="/" class="logo">RUNOOB Blog</a>
+    <a href="/" class="logo">Blog</a>
     <nav>
       <a href="/">首页</a>
       <a href="#">关于</a>
