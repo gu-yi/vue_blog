@@ -1,6 +1,8 @@
 <!-- 文件路径：src/components/NavBar.vue -->
 <script setup>
-// 导航栏目前只需要展示，后续会加入搜索和暗黑模式切换
+import { useFavoriteStore } from '../stores/useFavoriteStore.js'
+
+const favoriteStore = useFavoriteStore()
 </script>
 
 <template>
@@ -8,7 +10,12 @@
     <a href="/" class="logo">Blog</a>
     <nav>
       <a href="/">首页</a>
-      <a href="#">关于</a>
+     
+      <!-- 收藏数量徽标 -->
+      <span class="fav-badge" v-if="favoriteStore.favoriteCount > 0">
+        收藏 {{ favoriteStore.favoriteCount }}
+      </span>
+   
     </nav>
   </header>
 </template>
