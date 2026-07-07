@@ -2,7 +2,7 @@
 <script setup>
 import { useFavoriteStore } from '../stores/useFavoriteStore';
 
-defineProps({
+const props=defineProps({
   id: Number,       // 新增：文章 ID，用于跳转
   title: String,
   summary: String,
@@ -15,7 +15,7 @@ const favoriteStore = useFavoriteStore()
 // 点击收藏按钮时调用
 function handleFavorite(e) {
   e.preventDefault()   // 阻止 RouterLink 的跳转
-  favoriteStore.toggleFavorite(id)
+  favoriteStore.toggleFavorite(props.id)
 }
 </script>
 
