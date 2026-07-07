@@ -1,37 +1,16 @@
 <!-- 文件路径：src/views/PostView.vue -->
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { usePosts } from '../composables/usePosts.js'
 
 const route = useRoute()
 const id = Number(route.params.id)
 
-const posts = ref([])           // 所有文章
-const isLoading = ref(true)
-const error = ref(null)
+const { isLoading, error, getArticleById } = usePosts()
 
-// 根据 ID 查找当前文章
-const article = computed(() => {
-  return posts.value.find(p => p.id === id)
-})
-
-// 加载所有文章数据
-async function fetchPosts() {
-  isLoading.value = true
-  try {
-    const res = await fetch('/posts.json')
-    if (!res.ok) throw new Error('加载失败')
-    posts.value = await res.json()
-  } catch (err) {
-    error.value = err.message
-  } finally {
-    isLoading.value = false
-  }
-}
-
-onMounted(() => {
-  fetchPosts()
-})
+// articles 是响应式数据，fetch 完成后 computed 会自动重新计算
+const article = computed(() => getArticleById(id))
 </script>
 
 <template>

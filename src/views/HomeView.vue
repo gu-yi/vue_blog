@@ -1,90 +1,44 @@
 <!-- 文件路径：src/views/HomeView.vue -->
 <script setup>
-import { ref, computed,onMounted } from "vue";
-import BlogCard from "../components/BlogCard.vue";
-import CategoryFilter from "../components/CategoryFilter.vue";
-
-const articles = ref([])        // 初始空数组
-const isLoading = ref(true)     // 加载状态
-const error = ref(null)         // 错误信息
-
-// 异步加载文章数据
-async function fetchPosts() {
-  isLoading.value = true
-  error.value = null
-  try {
-    const response = await fetch('/posts.json')
-    // 检查响应是否成功（404 或 500 时抛出错误）
-    if (!response.ok) {
-      throw new Error(`加载失败：HTTP ${response.status}`)
-    }
-    const data = await response.json()
-    articles.value = data
-  } catch (err) {
-    error.value = err.message
-    console.error('文章数据加载失败：', err)
-  } finally {
-    isLoading.value = false
-  }
-}
-
-
-// 组件挂载后立即加载数据
-onMounted(() => {
-  fetchPosts()
-})
-
-// 提取所有分类（去重）
-const categories = computed(() => {
-  const cats = articles.value.map((a) => a.category);
-  return ["全部", ...new Set(cats)];
-});
-
-// 当前选中的分类
-const activeCategory = ref("全部");
-
-// 根据分类过滤文章
-const filteredArticles = computed(() => {
-  if (activeCategory.value === "全部") return articles.value;
-  return articles.value.filter((a) => a.category === activeCategory.value);
-});
-
-// 处理子组件发来的分类切换事件
-function handleCategoryChange(cat) {
-  activeCategory.value = cat;
-}
+import { usePosts } from '../composables/usePosts.js'
+import BlogCard from '../components/BlogCard.vue'
+import CategoryFilter from '../components/CategoryFilter.vue'
+// 一行代码获取所有文章相关的数据和方法
+const {
+  isLoading,
+  error,
+  activeCategory,
+  keyword,
+  categories,
+  filteredArticles,
+  setCategory,
+  fetchPosts
+} = usePosts()
 </script>
 
 <template>
   <div class="home">
-    <h2 class="section-title">最新文章</h2>
-     <!-- 加载中状态 -->
-    <p v-if="isLoading" class="status-msg">加载中，请稍候...</p>
+    <!-- 搜索框 -->
+    <div class="search-bar">
+      <input
+        v-model="keyword"
+        type="text"
+        placeholder="搜索文章标题或摘要..."
+        class="search-input"
+      />
+      <span v-if="keyword" class="clear-btn" @click="keyword = ''">✕</span>
+    </div>
 
-    <!-- 错误状态 -->
-    <p v-else-if="error" class="status-msg error">
-      加载失败：{{ error }}
-      <button @click="fetchPosts">重试</button>
-    </p>
-
-    <!-- 空数据状态 -->
-    <p v-else-if="articles.length === 0" class="status-msg">
-      还没有文章，敬请期待。
-    </p>
-
-    <!-- 分类筛选组件 -->
+    <!-- 分类筛选 -->
     <CategoryFilter
       :categories="categories"
       :active-category="activeCategory"
-      @update-category="handleCategoryChange"
+      @update-category="setCategory"
     />
 
-    <!-- 空状态 -->
-    <p v-if="filteredArticles.length === 0" class="empty-tip">
-      该分类下暂无文章
-    </p>
-
-    <!-- 文章卡片列表 -->
+    <!-- 加载 / 空 / 正常 -->
+    <p v-if="isLoading">加载中...</p>
+    <p v-else-if="filteredArticles.length === 0">没有找到匹配的文章</p>
     <div v-else class="article-grid">
       <BlogCard
         v-for="article in filteredArticles"
@@ -100,108 +54,41 @@ function handleCategoryChange(cat) {
 </template>
 
 <style scoped>
-.home {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px;
-}
-.section-title {
-  font-size: 24px;
+.home { max-width: 960px; margin: 0 auto; padding: 20px; }
+
+.search-bar {
+  position: relative;
   margin-bottom: 20px;
 }
+
+.search-input {
+  width: 100%;
+  padding: 12px 40px 12px 16px;
+  border: 2px solid #eee;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-input:focus {
+  border-color: #42b883;
+}
+
+.clear-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #999;
+  font-size: 18px;
+}
+
 .article-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 24px;
   margin-top: 20px;
-}
-.empty-tip {
-  text-align: center;
-  color: #999;
-  padding: 60px 0;
-}
-.home {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.section-title {
-  font-size: 24px;
-  margin-bottom: 20px;
-  color: #333;
-}
-
-.article-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
-}
-
-.article-card {
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  cursor: pointer;
-}
-
-.article-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.card-cover {
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
-}
-
-.card-content {
-  padding: 16px;
-}
-
-.card-category {
-  display: inline-block;
-  padding: 2px 10px;
-  background: #e8f5e9;
-  color: #42b883;
-  border-radius: 12px;
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.card-title {
-  font-size: 18px;
-  margin-bottom: 8px;
-  color: #222;
-}
-
-.card-summary {
-  font-size: 14px;
-  color: #666;
-  line-height: 1.6;
-  margin-bottom: 12px;
-}
-
-.card-date {
-  font-size: 12px;
-  color: #999;
-}
-
-.empty-tip {
-  text-align: center;
-  color: #999;
-  padding: 60px 0;
-  font-size: 16px;
-}
-
-.result-info {
-  color: #999;
-  font-size: 14px;
-  margin-bottom: 16px;
 }
 </style>
